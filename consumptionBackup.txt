@@ -1,0 +1,481 @@
+<template>
+  <div class="col-md-10">
+    <div class="m-2 my-4">
+      <div class="card my-2">
+        <div class="card-body">
+          <div style="overflow: hidden;">
+            <h3 class="float-left">Fabrics Consumption</h3>
+          </div>
+          <hr class="m-1">
+          <div class="row">
+            <div class="col-md-12">
+              <form enctype="multipart/form-data" @submit.prevent="insert">
+                <p class="text-center text-danger" v-if="$store?.state?.errors?.network_error">{{$store?.state?.errors?.network_error}}</p>
+                <div class="row">
+                  <div class="col-md-6 my-2">
+                    <select class="form-control" @change="getStoreData(insertData)" v-model="insertData.serial_id" required>
+                      <option value="">Select Serial</option>
+                      <option :value="serial.id" v-for="serial in serials" :key="serial.id">{{serial.name}}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-12 my-2">
+                    <select class="form-control" v-model="insertData.clothing_id" @change="getStoreData(insertData)" required>
+                      <option value="">Select Style</option>
+                      <option :value="cloth.id" v-for="cloth in cloths" :key="cloth.id">{{cloth.name}}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-12">
+                    <hr class="m-1">
+                    <div class="row">
+                      <div class="col-md-12 mx-4 my-1" v-for="(size, key) in insertData.sizes" :key="key">
+                        <div class="row">
+                          <div class="col-md-6 my-2">
+                            <select class="form-control" v-model="size.size_id" @change="duplicateCheck(insertData.sizes, size)" required>
+                              <option value="">Select Size</option>
+                              <option v-for="(size, key) in sizes" :value="size.id" :key="key">{{size.name}}</option>
+                            </select>
+                          </div>
+                          <div class="col-md-5 my-2">
+                            <input type="number" min="1" class="form-control" v-model.number="size.dozen" placeholder="Dozen" required>
+                          </div>
+                          <div class="col-md-1 my-2" v-if="key != 0">
+                            <button class="btn btn-danger" type="button" @click="addSizeRemove(insertData, key)"><i class="fa fa-trash"></i></button>
+                          </div>
+                          <!-- Body Part -->
+                          <div class="col-md-12 mt-3 mx-5">
+                            <div class="row">
+                              <div class="col-md-10">
+                                <div class="form-check form-check-inline">
+                                  <input class="form-check-input" @click="valueClear(size, 'body')" v-model="size.bodyCheck" type="checkbox" :id="key+'body'">
+                                  <label class="form-check-label" :for="key+'body'"><b>Body Part</b></label>
+                                </div>
+                                <br>
+                              </div>
+                              <div class="col-md-2">
+                                <b>Total (Size)</b>
+                              </div>
+                            </div>
+                            <div class="row" v-if="size.bodyCheck">
+                              <div class="col-md-10">
+                                <div class="row">
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.length" class="form-control" placeholder="Body Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.sleeve" class="form-control" placeholder="Sleeve Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.seamAllowance" class="form-control" placeholder="Seam Allowance (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.cheast" class="form-control" placeholder="1/2 Cheast (cm)" required>
+                                  </div>
+                                  <div class="col-md-4 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.armHole" class="form-control" placeholder="ArmHole (cm)" required>
+                                  </div>
+                                  <div class="col-md-4 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.gsm" class="form-control" placeholder="GSM" required>
+                                  </div>
+                                  <div class="col-md-4 my-2">
+                                    <input type="number" min="1" v-model.number="size.body.waste" class="form-control" placeholder="Waste (%)" required>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="col-md-2 my-2">
+                                <span v-if="size.body">{{size.body.total}}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <!-- Collar Part -->
+                          <div class="col-md-12 mt-3 mx-5">
+                            <div class="row">
+                              <div class="col-md-12">
+                                <div class="form-check form-check-inline">
+                                  <input class="form-check-input" @click="valueClear(size, 'collar')" v-model="size.collarCheck" type="checkbox" :id="key+'color'">
+                                  <label class="form-check-label" :for="key+'color'"><b>Collar</b></label>
+                                </div>
+                                <br>
+                              </div>
+                            </div>
+                            <div class="row" v-if="size.collarCheck">
+                              <div class="col-md-10">
+                                <div class="row">
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.collar.length" class="form-control" placeholder="Collar Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.collar.width" class="form-control" placeholder="Collar Width (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.collar.gsm" class="form-control" placeholder="GSM" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.collar.waste" class="form-control" placeholder="Waste (%)" required>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="col-md-2 my-2">
+                                <span v-if="size.collar">{{size.collar.total}}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <!-- Cuff Part -->
+                          <div class="col-md-12 mt-3 mx-5">
+                            <div class="row">
+                              <div class="col-md-12">
+                                <div class="form-check form-check-inline">
+                                  <input class="form-check-input" @click="valueClear(size, 'cuff')" v-model="size.cuffCheck" type="checkbox" :id="key+'cuff'">
+                                  <label class="form-check-label" :for="key+'cuff'"><b>Cuff</b></label>
+                                </div>
+                                <br>
+                              </div>
+                            </div>
+                            <div class="row" v-if="size.cuffCheck">
+                              <div class="col-md-10">
+                                <div class="row">
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.cuff.length" class="form-control" placeholder="Cuff Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.cuff.width" class="form-control" placeholder="Cuff Width (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.cuff.gsm" class="form-control" placeholder="GSM" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.cuff.waste" class="form-control" placeholder="Waste (%)" required>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="col-md-2 my-2">
+                                <span v-if="size.cuff">{{size.cuff.total}}</span>
+                              </div>
+                            </div>
+                          </div> 
+                          <!-- Pocket Part -->
+                          <div class="col-md-12 mt-3 mx-5">
+                            <div class="row">
+                              <div class="col-md-12">
+                                <div class="form-check form-check-inline">
+                                  <input class="form-check-input" @click="valueClear(size, 'pocket')" v-model="size.pocketCheck" type="checkbox" :id="key+'Pocket'" value="option1">
+                                  <label class="form-check-label" :for="key+'Pocket'"><b>Pocket</b></label>
+                                </div>
+                                <br>
+                              </div>
+                            </div>
+                            <div class="row" v-if="size.pocketCheck">
+                              <div class="col-md-10">
+                                <div class="row">
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.pocket.length" class="form-control" placeholder="Pocket Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.pocket.width" class="form-control" placeholder="Pocket Width (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.pocket.gsm" class="form-control" placeholder="GSM" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.pocket.waste" class="form-control" placeholder="Waste (%)" required>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="col-md-2 my-2">
+                                <span v-if="size.pocket">{{size.pocket.total}}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <!-- Half Moon -->
+                          <div class="col-md-12 mt-3 mx-5">
+                            <div class="row">
+                              <div class="col-md-10">
+                                <div class="form-check form-check-inline">
+                                  <input class="form-check-input" @click="valueClear(size, 'halfmoon')" v-model="size.halfMoonCheck" type="checkbox" :id="key+'halfMoonCheck'">
+                                  <label class="form-check-label" :for="key+'halfMoonCheck'"><b>Half Moon</b></label>
+                                </div>
+                                <br>
+                              </div>
+                            </div>
+                            <div class="row" v-if="size.halfMoonCheck">
+                              <div class="col-md-10">
+                                <div class="row">
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.halfmoon.length" class="form-control" placeholder="Half Moon Length (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.halfmoon.width" class="form-control" placeholder="Half Moon Width (cm)" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.halfmoon.gsm" class="form-control" placeholder="GSM" required>
+                                  </div>
+                                  <div class="col-md-3 my-2">
+                                    <input type="number" min="1" v-model.number="size.halfmoon.waste" class="form-control" placeholder="Waste (%)" required>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="col-md-2 my-2">
+                                <span v-if="size.pocket">{{size.halfmoon.total}}</span>
+                              </div>
+                            </div>
+                            <div class="row">
+                              <div class="col-md-10">
+                                <p class="text-right my-3"><b>Sub Total:</b></p>
+                              </div>
+                              <div class="col-md-2 my-3">
+                                <span><b>{{size.total}} KG</b></span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-12 mx-4">
+                        <div class="text-left">
+                          <button class="btn btn-primary btn-sm my-2" type="button" @click="moreSize()">More Size +</button>
+                        </div>
+                      </div>
+                      <div class="col-md-12 mx-5">
+                        <div class="row">
+                          <div class="col-md-10">
+                            <p class="text-right"><b>Total</b></p>
+                            <hr>
+                          </div>
+                          <div class="col-md-2">
+                            <p class="ml-4" v-if="insertData"><b>{{insertData.total}} KG</b></p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right mt-4 mr-2">
+                  <TheButton :disabled="$store?.state?.loadding" :text="'Save Change'" :loading="$store.state.loadding"></TheButton>
+                </div>
+              </form>
+              <hr>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+import { mapState } from 'vuex';
+import TheButton from "../../../helper/TheButton.vue";
+import myAxios from "../../../service/axios.js";
+export default {
+  data() {
+    return {
+      serials    : [],
+      cloths     : [],
+      sizes      : [],
+      insertData : {
+        serial_id   : '',
+        clothing_id : '',
+        total : 0,
+        sizes : [
+          { "size_id" : "", "total" : 0, "size" : "", "dozen" : 1, "bodyCheck" : true, "collarCheck" : false, "cuffCheck" : false, "pocketCheck" : false, "halfMoonCheck" : false, "body" : { "total" : "", "length": "", "armHole": "", "sleeve": "", "gsm": "", "seamAllowance": "", "waste": "", "cheast": "" }, "collar" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "cuff" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "pocket" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "halfmoon" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": ""} }
+        ]
+      }
+    }
+  },
+  watch : {
+    'insertData' : {
+      handler(newValue){
+        var total = 0;
+        newValue.sizes.forEach((value) => {
+/* For Body  calculation */
+          const bodyTotal     = (((value.body.length + value.body.sleeve + value.body.seamAllowance) * (value.body.cheast + value.body.armHole + value.body.seamAllowance) * 2 * value.body.gsm)/10000000) * (value.dozen * 12);
+          const bodyWaste     = (bodyTotal * value.body.waste)/100;
+          const bodyresult    = bodyTotal + bodyWaste;
+          value.body.total    = Math.round( bodyresult * Math.pow(10, 5)) / Math.pow(10, 5);
+/* For collar calculation */
+          const collarTotal   = (value.collar.length * value.collar.width * 12 * value.dozen * value.collar.gsm)/10000000;
+          const collarWaste   = (collarTotal * value.collar.waste)/100;
+          const collarresult  = collarTotal + collarWaste;
+          value.collar.total  = Math.round( collarresult * Math.pow(10, 5)) / Math.pow(10, 5);
+/* For cuff calculation */
+          const cuffTotal   = (value.cuff.length * value.cuff.width * 12 * value.dozen * value.cuff.gsm)/10000000;
+          const cuffWaste  = (cuffTotal * value.cuff.waste)/100;
+          const cuffresult  = cuffTotal + cuffWaste;
+          value.cuff.total  = Math.round( cuffresult * Math.pow(10, 5)) / Math.pow(10, 5);
+/* For pocket calculation */
+          const pocketTotal   = (value.pocket.length * value.pocket.width * 12 * value.dozen * value.pocket.gsm)/10000000;
+          const pocketWaste  = (pocketTotal * value.pocket.waste)/100;
+          const pocketresult  = pocketTotal + pocketWaste;
+          value.pocket.total  = Math.round( pocketresult * Math.pow(10, 5)) / Math.pow(10, 5);
+/* For halfmoon calculation */
+          const halfmoonTotal   = (value.halfmoon.length * value.halfmoon.width * 12 * value.dozen * value.halfmoon.gsm)/10000000;
+          const halfmoonWaste  = (halfmoonTotal * value.halfmoon.waste)/100;
+          const halfmoonresult  = halfmoonTotal + halfmoonWaste;
+          value.halfmoon.total  = Math.round( halfmoonresult * Math.pow(10, 5)) / Math.pow(10, 5);
+/* For Total calculation */
+          var subTotal = value.halfmoon.total + value.pocket.total + value.cuff.total + value.collar.total + value.body.total;
+          value.total = Math.round( subTotal * Math.pow(10, 5)) / Math.pow(10, 5);
+          total += value.total;
+        })
+        newValue.total = Math.round(total * Math.pow(10, 5)) / Math.pow(10, 5);
+      },
+      deep : true,
+      immediate : false
+    }
+  },
+  computed : {
+    ...mapState('shipping', {
+      dataList : state => state.dataList
+    }),
+  },
+  methods: {
+    duplicateCheck(obj, single){
+      if(single.size_id != ""){
+        let result = obj.filter(data => data.size_id == single.size_id).length;
+        if(result > 1){
+          alert("This size already exists. Please choose a different size.");
+          single.size_id = "";
+        }else{
+          let size = this.sizes.find(data => data.id == single.size_id);
+          single.size = size.name;
+        }
+      }
+    },
+    async getStoreData(data){
+      if(data.serial_id != "" && data.clothing_id){
+        let store = {
+          serial_id   : data.serial_id,
+          clothing_id : data.clothing_id,
+        }
+        let res = await this.$store.dispatch("consumption/getData", store);
+        if(res){
+          this.insertData             = res.content;
+        }else{
+          this.insertData = {
+            serial_id   : '',
+            clothing_id : '',
+            total : 0,
+            sizes : [
+              { "size_id" : "", "total" : 0, "size" : "", "dozen" : 1, "bodyCheck" : true, "collarCheck" : false, "cuffCheck" : false, "pocketCheck" : false, "halfMoonCheck" : false, "body" : { "total" : "", "length": "", "armHole": "", "sleeve": "", "gsm": "", "seamAllowance": "", "waste": "", "cheast": "" }, "collar" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "cuff" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "pocket" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "halfmoon" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": ""} }
+            ]
+          }
+          this.insertData.serial_id   = data.serial_id;
+          this.insertData.clothing_id = data.clothing_id;
+        }
+      }
+    },
+    valueClear(data, identifier){
+      if(data.bodyCheck && identifier == "body"){
+        data.body = { "total": "", "length": "", "armHole": "", "sleeve": "", "gsm": "", "seamAllowance": "", "waste": "", "cheast": ""};
+      }
+      if(data.collarCheck && identifier == "collar"){
+        data.collar =  { "total": "", "length": "", "width": "", "gsm": "", "waste": "" };
+      }
+      if(data.cuffCheck && identifier == "cuff"){
+        data.cuff =  { "total": "", "length": "", "width": "", "gsm": "", "waste": "" };
+      }
+      if(data.pocketCheck && identifier == "pocket"){
+        data.pocket =  { "total": "", "length": "", "width": "", "gsm": "", "waste": "" };
+      }
+      if(data.halfMoonCheck && identifier == "halfmoon"){
+        data.halfmoon =  { "total": "", "length": "", "width": "", "gsm": "", "waste": "" };
+      }
+    },
+    ItemUpdate(main, parent = null, child = null){
+      if(parent != null && child != null){
+        let qty   = 0;
+        let price = 0;
+        parent.sizes.forEach((item) => {
+          qty   += (item.box*(item.dozen*12));
+          price += (item.box*(item.dozen*12) * item.price);
+        });
+        child.qty     = (child.box * (child.dozen * 12))
+        child.total   = child.qty * child.price;
+        parent.qty    = qty;
+        parent.total  = price;
+      }
+      let subTotal  = 0;
+      let subQty    = 0;
+      main.colors.forEach((color) => {
+        subQty += color.qty;
+        subTotal += color.total;
+      });
+      main.qty    = subQty;
+      main.total  = subTotal;
+    },
+    async serialList(){
+      try{
+        await myAxios
+        .get("admin/getSerial", {
+          headers : {
+            "Authorization" : "Bearer "+localStorage.getItem('accessToken')
+          }
+        })
+        .then((response) => {
+          this.serials = response.data.data
+        })
+      }catch(err){
+        console.log(err)
+      }
+    },
+    async clothinglist(){
+      try{
+        await myAxios
+        .get("admin/getClothing", {
+          headers : {
+            "Authorization" : "Bearer "+localStorage.getItem('accessToken')
+          }
+        })
+        .then((response) => {
+          this.cloths = response.data.data
+        })
+      }catch(err){
+        console.log(err)
+      }
+    },  
+    async sizelist(){
+      try{
+        await myAxios
+        .get("admin/getSize", {
+          headers : {
+            "Authorization" : "Bearer "+localStorage.getItem('accessToken')
+          }
+        })
+        .then((response) => {
+          this.sizes = response.data.data
+        })
+      }catch(err){
+        console.log(err)
+      }
+    },
+    moreSize(){
+      this.insertData.sizes.push({ "size_id" : "", "total" : 0, "size" : "", "dozen" : 1, "bodyCheck" : true, "collarCheck" : false, "cuffCheck" : false, "pocketCheck" : false, "halfMoonCheck" : false, "body" : { "total" : "", "length": "", "armHole": "", "sleeve": "", "gsm": "", "seamAllowance": "", "waste": "", "cheast": "" }, "collar" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "cuff" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "pocket" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "halfmoon" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": ""} });
+    },       
+    async insert(){
+      let res = await this.$store.dispatch("consumption/insert", this.insertData);
+      if(res){
+        this.toastr.success('Consumption stored successfully.');
+        this.insertData = {
+          serial_id   : '',
+          clothing_id : '',
+          total : 0,
+          sizes : [
+            { "size_id" : "", "total" : 0, "size" : "", "dozen" : 1, "bodyCheck" : true, "collarCheck" : false, "cuffCheck" : false, "pocketCheck" : false, "halfMoonCheck" : false, "body" : { "total" : "", "length": "", "armHole": "", "sleeve": "", "gsm": "", "seamAllowance": "", "waste": "", "cheast": "" }, "collar" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "cuff" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "pocket" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": "" }, "halfmoon" : { "total" : "", "length": "", "width": "", "gsm": "", "waste": ""} }
+          ]
+        }
+      }
+    },
+    addSizeRemove(item, index){
+      item.sizes.splice(index, 1);
+    },
+  },
+  mounted(){
+    this.serialList();
+    this.clothinglist();
+    this.sizelist();
+  },
+  components : {
+    TheButton
+  },
+  created(){
+    document.title = "Fabrics Consumption"
+  }
+};
+</script>
